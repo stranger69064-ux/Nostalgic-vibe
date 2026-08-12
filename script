@@ -1,0 +1,84 @@
+const audio = document.getElementById('audio');
+const playBtn = document.getElementById('playBtn');
+const playIcon = document.getElementById('playIcon');
+const pauseIcon = document.getElementById('pauseIcon');
+const seekBar = document.getElementById('seekBar');
+const currentTimeEl = document.getElementById('currentTime');
+const durationEl = document.getElementById('duration');
+const loading = document.getElementById('loading');
+const content = document.getElementById('content');
+const bgImage = document.getElementById('bgImage');
+
+let isPlaying = false;
+
+function formatTime(sec) {
+  if (isNaN(sec)) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60).toString().padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function togglePlay() {
+  if (isPlaying) {
+    audio.pause();
+  } else {
+    audio.play().catch(() => {
+      // Autoplay/permission errors land here; user can just click again
+    });
+  }
+}
+
+playBtn.addEventListener('click', togglePlay);
+
+audio.addEventListener('play', () => {
+  isPlaying = true;
+  playIcon.style.display = 'none';
+  pauseIcon.style.display = 'block';
+});
+
+audio.addEventListener('pause', () => {
+  isPlaying = false;
+  playIcon.style.display = 'block';
+  pauseIcon.style.display = 'none';
+});
+
+audio.addEventListener('loadedmetadata', () => {
+  durationEl.textContent = formatTime(audio.duration);
+});
+
+audio.addEventListener('timeupdate', () => {
+  if (!audio.duration) return;
+  const pct = (audio.currentTime / audio.duration) * 100;
+  seekBar.value = pct;
+  currentTimeEl.textContent = formatTime(audio.currentTime);
+});
+
+seekBar.addEventListener('input', () => {
+  if (!audio.duration) return;
+  audio.currentTime = (seekBar.value / 100) * audio.duration;
+});
+
+audio.addEventListener('ended', () => {
+  isPlaying = false;
+  playIcon.style.display = 'block';
+  pauseIcon.style.display = 'none';
+  seekBar.value = 0;
+});
+
+// Simple "loading" flow: hide loading screen once the background image is ready
+function revealScene() {
+  loading.style.opacity = '0';
+  setTimeout(() => {
+    loading.style.display = 'none';
+  }, 600);
+  content.classList.add('visible');
+}
+
+if (bgImage.complete) {
+  revealScene();
+} else {
+  bgImage.addEventListener('load', revealScene);
+  bgImage.addEventListener('error', revealScene); // don't get stuck if image is missing
+  // fallback in case neither fires quickly (e.g. cached weirdness)
+  setTimeout(revealScene, 2500);
+}
